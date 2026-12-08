@@ -10,7 +10,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const client = new MongoClient(process.env.MONGODB_URI || 'mongodb://missing-MONGODB_URI-in-.env');
 const TEAM = process.env.TEAM || 'teamXX';
-let listings;    // sample_airbnb.listingsAndReviews (read only)
+let listings;    // info430_apps.<TEAM>_listings: our indexed copy of the listings (see scripts/build-index.js)
 let preferences; // info430_apps.<TEAM>_preferences  (one document per user)
 let selections;  // info430_apps.<TEAM>_selections   (one document per listing a user clicked)
 
@@ -21,10 +21,12 @@ const CARD_FIELDS = {
   'address.market': 1, 'address.suburb': 1, 'address.country': 1, listing_url: 1
 };
 
-// Escape characters that have special meaning in a regular expression,
-// so the user's text is matched literally.
-function escapeRegex(text) {
-  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The search filter: listings whose city OR neighborhood equals the text (any capitalization).
+// city_lc and suburb_lc are lowercase copies with an index on each, so MongoDB jumps straight
+// to the matching listings instead of reading every one. (A "contains" search could not use them.)
+function placeFilter(places) {
+  const values = places.map(p => String(p).trim().toLowerCase()).filter(Boolean);
+  return { $or: [{ city_lc: { $in: values } }, { suburb_lc: { $in: values } }] };
 }
 
 // Turn a database document into the simple object the page uses.
@@ -53,17 +55,12 @@ function cleanUser(name) {
 
 // ---------- Search ----------
 
-// GET /api/listings?q=Porto  -> listings whose city (market), neighborhood (suburb)
-// or district (government_area) contains the search text.
+// GET /api/listings?q=Porto  -> listings whose city or neighborhood is the search text.
 app.get('/api/listings', async (req, res) => {
   try {
     const q = String(req.query.q || '').trim();
     if (!q) return res.json([]);
-    const pattern = new RegExp(escapeRegex(q), 'i');
-    const docs = await listings.find(
-      { $or: [{ 'address.market': pattern }, { 'address.suburb': pattern }, { 'address.government_area': pattern }] },
-      { projection: CARD_FIELDS }
-    ).limit(48).toArray();
+    const docs = await listings.find(placeFilter([q]), { projection: CARD_FIELDS }).limit(48).toArray();
     res.json(docs.map(toCard));
   } catch (err) {
     console.error(err.message);
@@ -192,13 +189,8 @@ app.get('/api/recommendations', async (req, res) => {
     // Step 1 (database): narrow down to candidates in the cities the user cares about,
     // skipping listings the user already picked.
     const cities = [prefs && prefs.city, mostCommon(recent, 'city')].filter(Boolean);
-    const filter = { _id: { $nin: recent.map(r => r.listingId) } };
-    if (cities.length) {
-      filter.$or = cities.flatMap(c => {
-        const p = new RegExp(escapeRegex(c), 'i');
-        return [{ 'address.market': p }, { 'address.suburb': p }];
-      });
-    }
+    const filter = cities.length ? placeFilter(cities) : {};
+    filter._id = { $nin: recent.map(r => r.listingId) };
     const candidates = (await listings.find(filter, { projection: CARD_FIELDS }).limit(1000).toArray()).map(toCard);
 
     // Step 2 (algorithm): score every candidate and keep the best 12.
@@ -214,6 +206,60 @@ app.get('/api/recommendations', async (req, res) => {
   }
 });
 
+// ---------- City list (for the search box suggestions) ----------
+
+app.get('/api/cities', async (req, res) => {
+  const cities = await listings.distinct('address.market');
+  res.json(cities.filter(c => c && !c.startsWith('Other')).sort());
+});
+
+// ---------- Database challenge: speed test ----------
+
+// GET /api/speedtest?q=Porto -> runs the same search twice with explain():
+//   1. forced to ignore the indexes (hint $natural = read the collection front to back)
+//   2. normally, so MongoDB picks the city/neighborhood indexes
+// and returns how many documents each one had to examine.
+app.get('/api/speedtest', async (req, res) => {
+  try {
+    const q = String(req.query.q || 'Porto');
+    const filter = placeFilter([q]);
+    const run = async (hint) => {
+      const cursor = listings.find(filter, { projection: CARD_FIELDS });
+      if (hint) cursor.hint(hint);
+      const e = await cursor.explain('executionStats');
+      const s = e.executionStats;
+      return {
+        docsExamined: s.totalDocsExamined,
+        keysExamined: s.totalKeysExamined,
+        returned: s.nReturned,
+        ms: s.executionTimeMillis,
+        plan: planStages(e.queryPlanner.winningPlan)
+      };
+    };
+    res.json({
+      query: q,
+      filter,
+      totalListings: await listings.estimatedDocumentCount(),
+      indexes: (await listings.indexes()).map(i => i.name),
+      withoutIndex: await run({ $natural: 1 }),
+      withIndex: await run(null)
+    });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: 'Speed test failed. Did you run npm run build-index?' });
+  }
+});
+
+// List the steps of a query plan, e.g. "FETCH > OR > IXSCAN city_lc_1".
+function planStages(plan) {
+  if (!plan) return '';
+  const name = plan.stage + (plan.indexName ? ' ' + plan.indexName : '');
+  const children = plan.inputStages || (plan.inputStage ? [plan.inputStage] : []);
+  if (children.length === 0) return name;
+  if (children.length === 1) return name + ' > ' + planStages(children[0]);
+  return name + ' > (' + children.map(planStages).join(' + ') + ')';
+}
+
 // ---------- Start ----------
 
 const PORT = process.env.PORT || 3000;
@@ -224,8 +270,12 @@ async function start() {
     process.exit(1);
   }
   await client.connect();
-  listings = client.db(process.env.MONGODB_DB || 'sample_airbnb').collection('listingsAndReviews');
   const appDb = client.db(process.env.APP_DB || 'info430_apps');
+  listings = appDb.collection(`${TEAM}_listings`);
+  if (await listings.estimatedDocumentCount() === 0) {
+    console.error(`${TEAM}_listings is empty. Run: npm run build-index`);
+    process.exit(1);
+  }
   preferences = appDb.collection(`${TEAM}_preferences`);
   selections = appDb.collection(`${TEAM}_selections`);
   app.listen(PORT, () => {

@@ -167,5 +167,10 @@ function makeCard(listing) {
   return card;
 }
 
+// Suggest the city names in the search box.
+fetch('/api/cities').then(r => r.json()).then(cities => {
+  cities.forEach(c => $('city-list').appendChild(Object.assign(document.createElement('option'), { value: c })));
+});
+
 // On page load, show this browser's user's data.
 loadPreferences().then(refresh);

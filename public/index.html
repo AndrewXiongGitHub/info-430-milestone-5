@@ -9,6 +9,7 @@
 <body>
   <header>
     <h1>Find a place to stay</h1>
+    <p><a href="/speed.html">Database speed test →</a></p>
 
     <section class="panel">
       <h2>Your preferences</h2>
@@ -46,7 +47,8 @@
   <section class="block">
     <h2>Search</h2>
     <form id="search-form" class="search">
-      <input id="search-input" type="text" placeholder="City or neighborhood, e.g. Porto">
+      <input id="search-input" type="text" list="city-list" placeholder="City or neighborhood, e.g. Porto or Brooklyn">
+      <datalist id="city-list"></datalist>
       <button type="submit">Search</button>
     </form>
     <p id="status" class="status"></p>

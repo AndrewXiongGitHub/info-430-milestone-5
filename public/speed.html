@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speed test: search with and without an index</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <p><a href="/">← Back to the app</a></p>
+    <h1>Speed test: search with and without an index</h1>
+    <p class="status">
+      Runs the app's search twice with MongoDB's <code>explain()</code>: once forced to read every listing,
+      once allowed to use the indexes on city and neighborhood. Fewer documents examined = less work for the database.
+    </p>
+    <form id="speed-form" class="search">
+      <input id="speed-input" type="text" value="Porto" list="city-list" placeholder="City or neighborhood">
+      <datalist id="city-list"></datalist>
+      <button type="submit">Run test</button>
+    </form>
+    <p id="speed-status" class="status"></p>
+  </header>
+
+  <section class="block">
+    <div class="compare">
+      <div class="result-box slow">
+        <h2>Without index</h2>
+        <p class="big" id="slow-docs">–</p>
+        <p class="label">documents examined</p>
+        <dl id="slow-details"></dl>
+      </div>
+      <div class="result-box fast">
+        <h2>With index</h2>
+        <p class="big" id="fast-docs">–</p>
+        <p class="label">documents examined</p>
+        <dl id="fast-details"></dl>
+      </div>
+    </div>
+    <p id="summary" class="summary"></p>
+    <details>
+      <summary>The query and indexes</summary>
+      <pre id="raw"></pre>
+    </details>
+  </section>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    fetch('/api/cities').then(r => r.json()).then(cities => {
+      cities.forEach(c => $('city-list').appendChild(Object.assign(document.createElement('option'), { value: c })));
+    });
+
+    function details(el, r) {
+      el.innerHTML = '';
+      [['Index keys examined', r.keysExamined], ['Listings returned', r.returned],
+       ['Time', r.ms + ' ms'], ['Query plan', r.plan]].forEach(([k, v]) => {
+        el.append(Object.assign(document.createElement('dt'), { textContent: k }),
+                  Object.assign(document.createElement('dd'), { textContent: v }));
+      });
+    }
+
+    async function runTest(event) {
+      if (event) event.preventDefault();
+      const q = $('speed-input').value.trim();
+      if (!q) return;
+      $('speed-status').textContent = 'Running...';
+      const res = await fetch('/api/speedtest?q=' + encodeURIComponent(q));
+      const d = await res.json();
+      if (!res.ok) { $('speed-status').textContent = d.error; return; }
+      $('speed-status').textContent = '';
+      $('slow-docs').textContent = d.withoutIndex.docsExamined.toLocaleString();
+      $('fast-docs').textContent = d.withIndex.docsExamined.toLocaleString();
+      details($('slow-details'), d.withoutIndex);
+      details($('fast-details'), d.withIndex);
+      const ratio = d.withIndex.docsExamined ? (d.withoutIndex.docsExamined / d.withIndex.docsExamined).toFixed(1) : '∞';
+      $('summary').textContent = `Searching "${d.query}" returns ${d.withIndex.returned} of ${d.totalListings.toLocaleString()} listings. ` +
+        `Without the index MongoDB reads all ${d.withoutIndex.docsExamined.toLocaleString()}; with it, only ${d.withIndex.docsExamined.toLocaleString()} ` +
+        `(${ratio}× fewer).`;
+      $('raw').textContent = 'db.' + 'listings.find(' + JSON.stringify(d.filter, null, 2) + ')\n\nIndexes: ' + d.indexes.join(', ');
+    }
+
+    $('speed-form').addEventListener('submit', runTest);
+    runTest();
+  </script>
+</body>
+</html>

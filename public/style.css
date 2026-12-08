@@ -85,3 +85,16 @@ button:hover { background: #c94449; }
 .recent { margin: 0; padding-left: 20px; color: #444; }
 .recent li { margin: 4px 0; }
 .muted { color: #888; list-style: none; margin-left: -20px; }
+a { color: #c94449; }
+code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.result-box { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+.result-box.slow { border-top: 6px solid #c94449; }
+.result-box.fast { border-top: 6px solid #2e8b57; }
+.big { font-size: 56px; font-weight: 700; margin: 8px 0 0; }
+.label { margin: 0 0 16px; color: #666; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+dt { color: #666; }
+dd { margin: 0; font-family: ui-monospace, monospace; word-break: break-word; }
+.summary { font-size: 18px; margin: 20px 0; }
+pre { background: #fff; padding: 12px; border-radius: 8px; overflow-x: auto; }
