@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airbnb Listing Search</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Find a place to stay</h1>
+
+    <section class="panel">
+      <h2>Your preferences</h2>
+      <form id="prefs-form" class="prefs">
+        <label>Your name <input id="user" type="text" placeholder="e.g. alex" required></label>
+        <label>City <input id="pref-city" type="text" placeholder="e.g. Porto"></label>
+        <label>Max price / night ($) <input id="pref-price" type="number" min="0" placeholder="e.g. 80"></label>
+        <label>Min rating (0–100) <input id="pref-rating" type="number" min="0" max="100" placeholder="e.g. 90"></label>
+        <label>Room type
+          <select id="pref-room">
+            <option value="">Any</option>
+            <option>Entire home/apt</option>
+            <option>Private room</option>
+            <option>Shared room</option>
+          </select>
+        </label>
+        <label>Guests <input id="pref-guests" type="number" min="1" value="1"></label>
+        <button type="submit">Save preferences</button>
+      </form>
+      <p id="prefs-status" class="status"></p>
+    </section>
+  </header>
+
+  <section class="block">
+    <h2>Recommended for you</h2>
+    <p id="rec-status" class="status">Enter your name and save preferences to get recommendations.</p>
+    <div id="recs" class="grid"></div>
+  </section>
+
+  <section class="block">
+    <h2>Your recent picks</h2>
+    <ul id="recent" class="recent"></ul>
+  </section>
+
+  <section class="block">
+    <h2>Search</h2>
+    <form id="search-form" class="search">
+      <input id="search-input" type="text" placeholder="City or neighborhood, e.g. Porto">
+      <button type="submit">Search</button>
+    </form>
+    <p id="status" class="status"></p>
+    <div id="results" class="grid"></div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
