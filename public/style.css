@@ -12,6 +12,25 @@ header, .block {
 }
 h1 { margin: 0 0 16px; font-size: 28px; }
 h2 { margin: 0 0 12px; font-size: 20px; }
+.masthead, .example, .form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.masthead, .example { justify-content: space-between; margin-bottom: 22px; }
+.masthead { font-size: 14px; }
+.masthead strong { color: #9d3038; font-size: 17px; }
+.intro { margin: 0 0 24px; color: #525252; line-height: 1.5; }
+.example { background: #fce9e6; padding: 20px; border-radius: 12px; }
+.example div { flex: 1 1 440px; max-width: 740px; }
+.example h2 { font-size: 18px; margin-bottom: 6px; }
+.example p { line-height: 1.5; margin: 0; }
+.example button { color: #942c34; background: white; border: 1px solid #b63d46; }
+.example button:hover { background: #fff6f6; }
+.form-actions { grid-column: 1 / -1; }
+#split, .share { font-weight: 600; color: #14624e; font-size: 14px; }
+.share { margin: 8px 0 0; }
 .panel {
   background: #fff;
   border-radius: 12px;
@@ -26,7 +45,7 @@ h2 { margin: 0 0 12px; font-size: 20px; }
 }
 .prefs label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555; }
 .search { display: flex; gap: 8px; max-width: 560px; }
-.search input { flex: 1; }
+.search input { flex: 1; min-width: 0; }
 input, select {
   padding: 10px 12px;
   font-size: 15px;
@@ -39,11 +58,11 @@ button {
   font-size: 15px;
   border: none;
   border-radius: 8px;
-  background: #e0565b;
+  background: #b73943;
   color: #fff;
   cursor: pointer;
 }
-button:hover { background: #c94449; }
+button:hover { background: #962f36; }
 .status { color: #666; min-height: 1.2em; margin: 8px 0; }
 .grid {
   display: grid;
@@ -85,7 +104,7 @@ button:hover { background: #c94449; }
 .recent { margin: 0; padding-left: 20px; color: #444; }
 .recent li { margin: 4px 0; }
 .muted { color: #888; list-style: none; margin-left: -20px; }
-a { color: #c94449; }
+a { color: #aa3540; }
 code { background: #eee; padding: 1px 5px; border-radius: 4px; }
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .result-box { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }

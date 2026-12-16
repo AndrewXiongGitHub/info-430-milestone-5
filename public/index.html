@@ -3,22 +3,35 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Airbnb Listing Search</title>
+  <title>Group Stay Finder | Airbnb listings</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Find a place to stay</h1>
-    <p><a href="/speed.html">Database speed test →</a></p>
+    <div class="masthead">
+      <strong>Group Stay Finder</strong>
+      <a href="/speed.html">Database speed test →</a>
+    </div>
+    <h1>Find a stay your group can afford</h1>
+    <p class="intro">Planning a trip with friends? Set a nightly limit for everyone together and compare what each person would pay.</p>
+
+    <aside class="example" aria-labelledby="example-title">
+      <div>
+        <h2 id="example-title">Maya’s weekend in Porto</h2>
+        <p>Maya and two college friends can each spend $40 a night. They need space for three and a rating of at least 90/100. They’d prefer an entire place.</p>
+      </div>
+      <button type="button" id="example-trip">Use Maya’s trip</button>
+    </aside>
 
     <section class="panel">
-      <h2>Your preferences</h2>
+      <h2>Your group trip</h2>
       <form id="prefs-form" class="prefs">
-        <label>Your name <input id="user" type="text" placeholder="e.g. alex" required></label>
-        <label>City <input id="pref-city" type="text" placeholder="e.g. Porto"></label>
-        <label>Max price / night ($) <input id="pref-price" type="number" min="0" placeholder="e.g. 80"></label>
+        <label>Your nickname <input id="user" type="text" placeholder="e.g. alex" required maxlength="40"></label>
+        <label>City or neighborhood <input id="pref-city" type="text" list="city-list" placeholder="e.g. Porto"></label>
+        <label>Guests <input id="pref-guests" type="number" min="1" value="1" required></label>
+        <label>Group limit ($/night) <input id="pref-price" type="number" min="0.01" step="0.01" placeholder="e.g. 120"></label>
         <label>Min rating (0–100) <input id="pref-rating" type="number" min="0" max="100" placeholder="e.g. 90"></label>
-        <label>Room type
+        <label>Preferred room type
           <select id="pref-room">
             <option value="">Any</option>
             <option>Entire home/apt</option>
@@ -26,16 +39,18 @@
             <option>Shared room</option>
           </select>
         </label>
-        <label>Guests <input id="pref-guests" type="number" min="1" value="1"></label>
-        <button type="submit">Save preferences</button>
+        <div class="form-actions">
+          <button type="submit">Save preferences</button>
+          <output id="split" for="pref-price pref-guests"></output>
+        </div>
       </form>
-      <p id="prefs-status" class="status"></p>
+      <p id="prefs-status" class="status" role="status"></p>
     </section>
   </header>
 
   <section class="block">
-    <h2>Recommended for you</h2>
-    <p id="rec-status" class="status">Enter your name and save preferences to get recommendations.</p>
+    <h2>Recommended for your group</h2>
+    <p id="rec-status" class="status" role="status">Save your trip to see recommendations. Opening listings helps personalize your next picks.</p>
     <div id="recs" class="grid"></div>
   </section>
 
@@ -45,7 +60,8 @@
   </section>
 
   <section class="block">
-    <h2>Search</h2>
+    <h2>Explore all listings</h2>
+    <p class="status">Search by location only. Your group’s limits apply to recommendations.</p>
     <form id="search-form" class="search">
       <input id="search-input" type="text" list="city-list" placeholder="City or neighborhood, e.g. Porto or Brooklyn">
       <datalist id="city-list"></datalist>
