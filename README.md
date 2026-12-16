@@ -1,4 +1,47 @@
-# Your app on real data
+# Group Stay Finder
+
+Group Stay Finder helps college students planning trips with friends find Airbnb listings that fit everyone and see the nightly cost per person.
+
+## Who we designed it for
+
+Our primary user is the student who volunteers to find a place for a small group on a shared budget. Friends agree on what each person can spend, but listings show one price for the whole place. The planner has to check capacity, divide each price and remember which options the group has already seen.
+
+### Meet Maya, the trip planner
+
+Maya is a fictional 21-year-old student organizing a weekend in Porto with two friends. Between classes, she wants to find three places she can send to the group chat. Each friend can spend **$40 per night** before fees. They prefer an entire apartment and want a guest rating of at least **90/100**.
+
+> “If I send my friends a listing, I want to know all three of us can stay there and what each of us would pay.”
+
+### Three rules for Maya’s trip
+
+1. **Room for everyone.** Only recommend stays in Porto that accommodate at least three guests. A previous trip to another city cannot change her saved destination.
+2. **A fair split.** Keep the nightly price at or below $120 for the group. Divide by the number traveling, even if the listing sleeps more people. A $96 apartment for six costs the three friends $32 each per night before fees.
+3. **Quality and comfort.** Require a rating of 90/100 or higher. Give an entire home or apartment extra points and use recent picks to rank similar options.
+
+## Try Maya’s trip
+
+1. Choose **Use Maya’s trip**. The editable example fills in Porto, three guests, $120, 90/100 and an entire home or apartment. It saves nothing until you choose **Save preferences**.
+2. Enter your own nickname and save. **Saved preferences** let you return to the same trip. This class prototype uses nicknames as shared identifiers, so use a unique alias and avoid personal information.
+3. Compare the per-person prices under **Recommended for your group**. Open a listing to add it to **Your recent picks**. The **personalized recommendations** exclude the last ten picks and use them to rank the next twelve suggestions. General search stays open to all budgets so you can explore alternatives.
+
+The app uses sample listings. Prices are estimates before fees. Check current prices and availability on Airbnb.
+
+## How it works
+
+The Express server queries MongoDB for listings that meet the saved trip requirements. It scores up to 1,000 candidates using saved preferences (up to 60 points) and recent picks (up to 40). More reviews break ties. A new user can earn up to 60 points before making a pick.
+
+The **Database speed test** page compares the same location query with a collection scan and with indexes available on lowercase city and neighborhood. Try Porto and compare documents examined. Both queries should return the same number of listings.
+
+## Run the app
+
+Install dependencies with `npm ci`. Copy `.env.example` to `.env` and set your MongoDB connection, database names and team prefix (Team 03 uses `team03`). Keep credentials out of Git. Run `npm run check`, then `npm start` and open [the local app](http://localhost:3000).
+
+For a new database only, run `npm run build-index` before starting. It replaces the team's listings copy and creates both search indexes.
+
+<details>
+<summary>Original INFO 430 milestone instructions</summary>
+
+## Your app on real data
 
 Build a working web app on 5,500 real Airbnb listings (photos, prices, reviews, neighborhoods).
 You bring the idea. An AI agent writes the code. Everything runs in your browser: nothing to install, no VPN.
@@ -54,3 +97,5 @@ Pick one and show it working:
 - When a number looks wrong, ask the agent which query produced it, then check it yourself.
 - Commit and sync often, so teammates get your work and you get theirs. Split work by feature.
 - Replace this README's top with your app's name, a one-line pitch, a screenshot, and your video link. That's your portfolio page.
+
+</details>

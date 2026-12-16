@@ -140,9 +140,8 @@ function scoreListing(listing, prefs, recent) {
 
   // Part A: saved preferences (60 points)
   if (prefs) {
-    if (prefs.maxPrice && listing.price != null) {
-      if (listing.price <= prefs.maxPrice) { score += 25; reasons.push(`Within your $${prefs.maxPrice} budget`); }
-      else if (listing.price <= prefs.maxPrice * 1.2) { score += 10; reasons.push('Slightly over budget'); }
+    if (prefs.maxPrice && listing.price != null && listing.price <= prefs.maxPrice) {
+      score += 25; reasons.push(`Within your $${prefs.maxPrice} budget`);
     }
     if (prefs.minRating && listing.rating != null && listing.rating >= prefs.minRating) {
       score += 15; reasons.push(`Rated ${listing.rating}/100`);
@@ -166,7 +165,7 @@ function scoreListing(listing, prefs, recent) {
     if (favCity && listing.city === favCity) { score += 10; reasons.push(`In ${favCity}, like your recent picks`); }
     if (favRoom && listing.roomType === favRoom) score += 10;
     if (favProperty && listing.propertyType === favProperty) { score += 10; reasons.push(`${favProperty}, like you viewed`); }
-    if (prices.length && listing.price != null) {
+    if (avgPrice > 0 && listing.price != null) {
       // 10 points if the price equals the average of recent picks, fewer the further away it is.
       const closeness = Math.max(0, 1 - Math.abs(listing.price - avgPrice) / avgPrice);
       score += Math.round(10 * closeness);
@@ -186,10 +185,12 @@ app.get('/api/recommendations', async (req, res) => {
     const recent = await recentSelections(user);
     if (!prefs && recent.length === 0) return res.json({ message: 'Save your preferences or click a few listings to get recommendations.', results: [] });
 
-    // Step 1 (database): narrow down to candidates in the cities the user cares about,
-    // skipping listings the user already picked.
-    const cities = [prefs && prefs.city, mostCommon(recent, 'city')].filter(Boolean);
-    const filter = cities.length ? placeFilter(cities) : {};
+    // Apply the group's requirements before ranking. Past clicks cannot override a saved trip.
+    const destination = prefs?.city || mostCommon(recent, 'city');
+    const filter = destination ? placeFilter([destination]) : {};
+    if (prefs?.guests) filter.accommodates = { $gte: prefs.guests };
+    if (prefs?.maxPrice) filter.price = { $lte: prefs.maxPrice };
+    if (prefs?.minRating) filter['review_scores.review_scores_rating'] = { $gte: prefs.minRating };
     filter._id = { $nin: recent.map(r => r.listingId) };
     const candidates = (await listings.find(filter, { projection: CARD_FIELDS }).limit(1000).toArray()).map(toCard);
 
@@ -199,7 +200,11 @@ app.get('/api/recommendations', async (req, res) => {
       .map(c => ({ ...c, ...scoreListing(c, prefs, recent) }))
       .sort((a, b) => b.score - a.score || b.reviews - a.reviews)
       .slice(0, 12);
-    res.json({ results });
+    res.json({
+      results,
+      guests: prefs?.guests,
+      message: results.length ? undefined : 'No new stays match this trip. Check your recent picks or adjust the destination, budget or rating.'
+    });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ error: 'Could not build recommendations. Check the server terminal.' });
