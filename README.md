@@ -2,6 +2,8 @@
 
 Group Stay Finder helps college students planning trips with friends find Airbnb listings that fit everyone and see the nightly cost per person.
 
+![Maya’s Porto trip for three with a $120 nightly budget and four recommended stays showing each person’s share](porto-trip.png)
+
 ## Who we designed it for
 
 Our primary user is the student who volunteers to find a place for a small group on a shared budget. Friends agree on what each person can spend, but listings show one price for the whole place. The planner has to check capacity, divide each price and remember which options the group has already seen.
@@ -31,6 +33,8 @@ The app uses sample listings. Prices are estimates before fees. Check current pr
 The Express server queries MongoDB for listings that meet the saved trip requirements. It scores up to 1,000 candidates using saved preferences (up to 60 points) and recent picks (up to 40). More reviews break ties. A new user can earn up to 60 points before making a pick.
 
 The **Database speed test** page compares the same location query with a collection scan and with indexes available on lowercase city and neighborhood. Try Porto and compare documents examined. Both queries should return the same number of listings.
+
+![Porto speed test showing 554 results in both searches. MongoDB examined 5,555 documents without indexes and 554 with indexes.](porto-speed-test.png)
 
 ## Run the app
 
